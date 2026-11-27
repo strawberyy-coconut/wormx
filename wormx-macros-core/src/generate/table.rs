@@ -114,7 +114,6 @@ where
 }
 
 pub(super) fn quote_env_guards(config: &Config) -> TokenStream {
-    let database_url_var = syn::LitStr::new(&config.database_url_var, Span::call_site());
     let mut config_guards = TokenStream::new();
     for file in ["wormx.toml", "sqlx.toml"] {
         let path = config.manifest_dir.join(file);
@@ -128,9 +127,6 @@ pub(super) fn quote_env_guards(config: &Config) -> TokenStream {
 
     quote! {
         #config_guards
-        const _: ::std::option::Option<&'static str> = ::std::option_env!(#database_url_var);
-        const _: ::std::option::Option<&'static str> = ::std::option_env!("WORMX_OFFLINE");
         const _: ::std::option::Option<&'static str> = ::std::option_env!("WORMX_OFFLINE_DIR");
-        const _: ::std::option::Option<&'static str> = ::std::option_env!("WORMX_REDO_CACHE");
     }
 }

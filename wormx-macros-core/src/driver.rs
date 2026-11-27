@@ -22,8 +22,13 @@ type ExpandFn = fn(
 ) -> syn::Result<TokenStream>;
 
 pub enum TableDataSource {
-    Live { database_url: String },
-    Cached { data: Box<CachedTable> },
+    Live {
+        database_url: String,
+    },
+    Cached {
+        data: Box<CachedTable>,
+        path: std::path::PathBuf,
+    },
 }
 
 pub struct TableDriver {
@@ -114,7 +119,7 @@ where
 {
     let table = input.table.clone();
 
-    let (describe, constraints) = match source {
+    let (describe, constraints, cache_path) = match source {
         TableDataSource::Live { database_url } => {
             let describe_value = describe_fn(&table, &database_url).map_err(|error| {
                 syn::Error::new(
@@ -154,9 +159,9 @@ where
                     )
                 })?;
 
-            (describe, constraints)
+            (describe, constraints, None)
         }
-        TableDataSource::Cached { data } => {
+        TableDataSource::Cached { data, path } => {
             let data = *data;
             if data.db_name != DB::NAME {
                 return Err(syn::Error::new(
@@ -175,14 +180,25 @@ where
                         input.span,
                         format!(
                             "failed to deserialize cached schema for table {table}: {error}; \
-                             set `WORMX_REDO_CACHE=1` to refresh the cache"
+                             run `cargo wormx prepare` to refresh the cache"
                         ),
                     )
                 })?;
 
-            (describe, data.constraints)
+            (describe, data.constraints, Some(path))
         }
     };
 
-    generate::generate::<DB>(config, &input, &describe, &constraints)
+    let mut tokens = generate::generate::<DB>(config, &input, &describe, &constraints)?;
+
+    // Register the cache file with Cargo so editing `.wormx` triggers a rebuild.
+    if let Some(path) = cache_path {
+        let path = std::fs::canonicalize(&path).unwrap_or(path);
+        let path = proc_macro2::Literal::string(&path.to_string_lossy());
+        tokens.extend(quote::quote! {
+            const _: &[u8] = include_bytes!(#path);
+        });
+    }
+
+    Ok(tokens)
 }

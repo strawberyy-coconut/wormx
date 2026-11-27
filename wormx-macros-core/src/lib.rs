@@ -1,6 +1,12 @@
 //! Schema fetching, caching, type mapping, and code generation for wormx's
 //! `table!` macro.
 //!
+//! # Preparation
+//!
+//! Ordinary builds are offline. Schema introspection runs during
+//! `cargo wormx prepare`, which sets [`env`]'s `WORMX_PREPARE` flag and a
+//! capture directory; the CLI then installs the result into `.wormx`.
+//!
 //! # Backend seam
 //!
 //! Introspection is deliberately pluggable. A backend provides a

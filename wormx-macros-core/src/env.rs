@@ -8,9 +8,10 @@ use wormx_core::Config;
 #[derive(Debug, Clone, Default)]
 pub struct MacroEnv {
     pub database_url: Option<String>,
-    pub offline: bool,
+    /// Set by `cargo wormx prepare`. Enables live introspection and makes the
+    /// macro write its result to [`Self::offline_dir`].
+    pub prepare: bool,
     pub offline_dir: Option<PathBuf>,
-    pub redo_cache: bool,
 }
 
 impl MacroEnv {
@@ -24,21 +25,23 @@ impl MacroEnv {
         };
 
         let database_url = get(&config.database_url_var).filter(|value| !value.is_empty());
-        let offline = get("WORMX_OFFLINE")
+        let prepare = get("WORMX_PREPARE")
             .as_deref()
             .map(is_truthy)
             .unwrap_or(false);
-        let redo_cache = get("WORMX_REDO_CACHE")
-            .as_deref()
-            .map(is_truthy)
-            .unwrap_or(false);
-        let offline_dir = get("WORMX_OFFLINE_DIR").map(PathBuf::from);
+        let offline_dir = get("WORMX_OFFLINE_DIR").map(|value| {
+            let path = PathBuf::from(value);
+            if path.is_absolute() {
+                path
+            } else {
+                manifest_dir.join(path)
+            }
+        });
 
         Ok(Self {
             database_url,
-            offline,
+            prepare,
             offline_dir,
-            redo_cache,
         })
     }
 }

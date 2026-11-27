@@ -5,9 +5,10 @@ cargo run -p wormx-example-mssql
 ```
 
 The build script connects to `master`, creates `wormx_example` if needed, then
-creates `dbo.app_users` and `dbo.app_todos`. A fresh schema cache is written
-under `OUT_DIR` when no committed `.wormx` entry is present; this example
-ships one, so the committed cache is reused by default.
+creates `dbo.app_users` and `dbo.app_todos`. By default it prepares a fresh
+schema cache under `OUT_DIR` with `WORMX_PREPARE=1`, because the example owns its
+throwaway schema. Set `WORMX_REPO_CACHE=1` to reuse the committed `.wormx` cache
+instead.
 
 Set `MSSQL_URL` to use a different server:
 

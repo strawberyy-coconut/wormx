@@ -14,20 +14,34 @@ wormx-macros-core = "0.2"
 
 ## Pipeline
 
+Preparation:
+
+```text
+cargo wormx prepare
+  -> cargo check with WORMX_PREPARE=1
+  -> parse table reference
+  -> load wormx.toml / sqlx.toml and environment
+  -> describe the table and read constraints
+  -> write the capture cache
+  -> install into .wormx
+```
+
+Normal build:
+
 ```text
 parse table reference
-  -> load wormx.toml / sqlx.toml and environment
-  -> look up the schema cache
-  -> describe the table and read constraints (on a cache miss)
-  -> write the cache
+  -> load wormx.toml / sqlx.toml
+  -> read the schema cache
   -> run the shared code generator
 ```
 
 The cache is keyed by database name, schema, and table name. A cache entry
 contains the serialized `Describe` metadata and constraints only — never
-credentials or row data.
+credentials or row data. Normal builds are offline and never connect to a
+database.
 
 See [compile-time introspection](https://github.com/strawberyy-coconut/wormx/blob/master/docs/design/compile-time-introspection.md)
+and [the CLI design note](https://github.com/strawberyy-coconut/wormx/blob/master/docs/design/cli.md)
 for the full pipeline, configuration reference, and cache rules.
 
 ## `TableDriver`
@@ -107,29 +121,30 @@ numeric = "rust_decimal"
 "name" = "crate::UserName"
 ```
 
-## Cache and offline builds
+## Prepare and offline builds
 
-The macro is cache-first:
+The macro is cache-only during ordinary builds:
 
-1. A compatible cache entry is used when `WORMX_REDO_CACHE` is not set.
-2. `WORMX_OFFLINE=1` fails without connecting when no entry exists.
-3. Otherwise, a configured database URL is used to generate and write the
-   cache.
+1. A compatible cache entry is read from `.wormx/`.
+2. If no entry exists, compilation fails with a `cargo wormx prepare` hint.
+3. Live introspection happens only when `WORMX_PREPARE=1` is set, which is what
+   the CLI does during preparation.
 
 | Variable | Meaning |
 |---|---|
-| `DATABASE_URL` | Database URL, unless renamed with `wormx.database.url-var` |
-| `WORMX_OFFLINE` | `true`/`1`: use the cache and fail if an entry is missing |
-| `WORMX_OFFLINE_DIR` | Read/write cache in this directory first |
-| `WORMX_REDO_CACHE` | `true`/`1`: skip the cache and read the database again |
+| `DATABASE_URL` | Database URL used during preparation, unless renamed with `wormx.database.url-var` |
+| `WORMX_PREPARE` | Internal capture flag set by `cargo wormx prepare` |
+| `WORMX_OFFLINE_DIR` | Alternate/capture cache directory |
 
 Lookup checks `WORMX_OFFLINE_DIR`, the crate's cache directory, then the
 workspace root's `.wormx/`. Commit `.wormx/` so CI builds do not need a
-database. Apply SQLx migrations before refreshing the cache.
+database. Apply SQLx migrations, run `cargo wormx prepare`, and verify with
+`cargo wormx prepare --check` in CI.
 
 A `.env` file is read from the manifest directory and its ancestors; real
 environment variables win. Cargo does not track `.env` reads made by proc
-macros, so touch a source file or clean the crate after changing only `.env`.
+macros, so run `cargo wormx prepare` or touch a source file after changing only
+`.env`.
 
 ## Generated code
 
@@ -147,8 +162,9 @@ customizations are documented in
 
 ## Constraints and decisions
 
-- Compile-time access is intentional: generated types come from the migrated
-  schema.
+- Live schema access is intentional but confined to `cargo wormx prepare`:
+  generated types come from the migrated schema without making normal builds
+  database-dependent.
 - The cache is schema metadata, not a query cache.
 - Cache format v1 is an internal format; invalid or mismatched entries are an
   error, not a silent reconnect.

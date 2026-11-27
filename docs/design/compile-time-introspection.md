@@ -1,54 +1,90 @@
 # Compile-time introspection
 
-`wormx::table!` runs at compile time. It reads the migrated schema, asks a driver
-to describe the table and read its constraints, then generates Rust code. The
-macro is cache-first so builds do not require a live database once the schema
-cache is present.
+`wormx::table!` generates Rust code at compile time from schema metadata. The
+schema is read in an explicit preparation step, not during ordinary builds.
 
-## Pipeline
+```bash
+cargo wormx prepare
+cargo build
+```
+
+`prepare` runs a capture build that describes the migrated tables and writes a
+cache under `.wormx/`. Normal builds read that cache and never connect to a
+database.
+
+## Two phases
 
 ```text
-table!("schema.table")
+prepare
+  cargo wormx prepare
         │
         ▼
-parse table reference + per-table options
+  cargo check with WORMX_PREPARE=1 and a capture directory
         │
         ▼
-load wormx.toml / sqlx.toml and environment
+  table!("schema.table")
         │
         ▼
-cache lookup ── hit ──► deserialize Describe + Constraints
-        │ miss
-        ▼
-select driver from URL scheme (or wormx.dialect)
+  load wormx.toml / sqlx.toml and environment
         │
         ▼
-driver.describe("SELECT * FROM ...")
-driver.constraints(primary key, defaults, identity, generated, foreign keys)
+  select driver from URL scheme (or wormx.dialect)
         │
         ▼
-write cache (schema metadata only)
+  driver.describe("SELECT * FROM ...")
+  driver.constraints(primary key, defaults, identity, generated, foreign keys)
         │
         ▼
-shared code generator
+  write table-<hash>.json to the capture directory
+        │
+        ▼
+  install capture into .wormx
+
+build
+  cargo build
+        │
+        ▼
+  table!("schema.table")
+        │
+        ▼
+  load wormx.toml / sqlx.toml
+        │
+        ▼
+  read .wormx/table-<hash>.json
+        │
+        ▼
+  shared code generator
 ```
 
 The cache key covers the database name, schema, and table name. Cache entries
-live in `table-<hash>.json` and contain the serialized `Describe` metadata plus
-constraints. They never contain credentials or row data.
+contain the serialized `Describe` metadata plus constraints. They never contain
+credentials or row data.
 
-## Cache-first behavior
+## Build behavior
 
-1. If a compatible cache entry exists and `WORMX_REDO_CACHE` is not set, use it
-   and do not connect to the database.
-2. If `WORMX_OFFLINE=1` is set, fail without connecting when no cache entry was
-   found.
-3. Otherwise, if the database URL is set, connect, generate, and write the
-   cache.
+1. Ordinary builds are cache-only. `table!` never connects to a database.
+2. If no cache entry exists, the build fails with:
+   `no cached schema for table <table>; run cargo wormx prepare to refresh .wormx`.
+3. Generated code emits an `include_bytes!` guard for the cache file it used, so
+   editing `.wormx` triggers a Cargo rebuild.
+4. `wormx.toml` and `sqlx.toml` are emitted as `include_str!` dependencies when
+   they exist.
+5. Editing only the database schema does not affect a build until the cache is
+   refreshed.
 
-Lookup checks `WORMX_OFFLINE_DIR`, the crate's configured cache directory, and
-then the workspace root's `.wormx/`. The workspace cache is skipped when it is
-the same directory as the configured cache.
+## Prepare behavior
+
+`cargo wormx prepare` is described in [the CLI design note](cli.md). In short:
+
+- the macro receives `WORMX_PREPARE=1`;
+- it ignores existing cache entries;
+- it requires a database URL and a capture directory (`WORMX_OFFLINE_DIR`);
+- it writes live introspection results to the capture directory;
+- the CLI installs the capture after `cargo check` succeeds.
+
+Preparation uses the same `TableDriver` functions as the old live build path.
+Third-party macro crates that call `expand_table` inherit prepare support
+without changes.
 
 ## Configuration
 
@@ -98,22 +134,23 @@ selection (`relations`, `include-relations`, `skip-relations`) is documented in
 
 ### Environment variables
 
-| Variable | Meaning |
-|---|---|
-| `DATABASE_URL` | Database URL, unless renamed with `wormx.database.url-var` |
-| `WORMX_OFFLINE` | `true`/`1`: use the cache and fail if an entry is missing |
-| `WORMX_OFFLINE_DIR` | Read/write cache in this directory first |
-| `WORMX_REDO_CACHE` | `true`/`1`: skip the cache and read the database again |
+| Variable | Used by | Meaning |
+|---|---|---|
+| `DATABASE_URL` | prepare | Database URL, unless renamed with `wormx.database.url-var` |
+| `WORMX_PREPARE` | macro | Capture flag set by `cargo wormx prepare` |
+| `WORMX_OFFLINE_DIR` | macro | Alternate/capture cache directory |
 
-The configured URL variable, `WORMX_OFFLINE`, `WORMX_OFFLINE_DIR`, and
-`WORMX_REDO_CACHE` are emitted as `option_env!` dependencies in the generated
-code, so changing them causes Cargo to rebuild. `wormx.toml` and `sqlx.toml` are
-emitted as `include_str!` dependencies when they exist.
+`WORMX_OFFLINE_DIR` is emitted as an `option_env!` dependency, so changing the
+alternate cache directory causes a rebuild. `DATABASE_URL` is not emitted: it is
+only relevant during preparation, and normal builds must not depend on it.
 
-A `.env` file is read from the manifest directory and its ancestors. Real
-environment variables take precedence. Cargo does not track `.env` reads made by
-proc macros, so after changing only `.env`, touch a source file or clean the
-crate.
+`WORMX_OFFLINE` and `WORMX_REDO_CACHE` are retired. Offline is the default, and
+`prepare` always refreshes.
+
+A `.env` file is read from the manifest directory and its ancestors by both the
+macro and the CLI. Real environment variables take precedence. Cargo does not
+track `.env` reads made by proc macros, so after changing only `.env`, run
+`cargo wormx prepare` (which forces a fresh macro pass) or touch a source file.
 
 ## Per-table options
 
@@ -205,29 +242,29 @@ fn constraints_mssql(
 
 The built-in `wormx::table!` only wires up the bundled drivers. A third-party
 backend can depend on `wormx-macros-core` directly and expose its own macro.
+The CLI remains driver-agnostic: it runs Cargo, and the third-party macro handles
+`WORMX_PREPARE` through `expand_table`.
 
 ## Constraints and decisions
 
-- **Compile-time access is intentional.** The schema is read when the crate
-  builds. That gives generated types and column metadata without runtime
-  reflection, at the cost of needing a database or cache during the build.
+- **Live schema access is limited to preparation.** Generated types still come
+  from the migrated schema, but normal builds are reproducible and database-free.
+- **Preparation is explicit.** A schema change is applied to types by running
+  `cargo wormx prepare`, not by the next build.
 - **The cache is schema metadata, not a query cache.** It does not contain rows,
   credentials, or rendered SQL.
 - **Caches are committed.** CI builds should not need a database. Refresh the
-  cache explicitly with `WORMX_REDO_CACHE=1` after migrations.
+  cache after migrations and verify it with `cargo wormx prepare --check`.
 - **Column selection is a codegen policy, not schema truth.** The cache and
   `Table::DEF` describe the database; `skip-columns` decides which of those
   columns become part of the generated row type.
-- **`.env` changes need a rebuild trigger.** Cargo does not track proc-macro file
-  reads.
 - **Introspection is driver-owned.** Core does not know how to query
   `information_schema`, `sys.columns`, or `PRAGMA table_xinfo`.
 
 ## Future
 
-- Add a machine-readable `WORMX_OFFLINE_*` or source-lock format if the JSON
-  cache needs a stable public schema.
+- Add a machine-readable cache manifest or source-lock format with database
+  identity and a stable public schema.
 - Revisit whether cache lookup should honor `wormx.dialect` before checking
   caches from other enabled drivers.
-- Consider exposing the introspection pipeline as a library command for use
-  outside proc macros.
+- Add database-wide or explicit-table preparation for callers outside Cargo.

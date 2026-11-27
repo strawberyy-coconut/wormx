@@ -87,12 +87,18 @@ For a table `users`, the macro emits a row struct plus:
 Relation details are documented in
 [relations](https://github.com/strawberyy-coconut/wormx/blob/master/docs/design/relations.md).
 
-## Cache and configuration
+## Prepare and configuration
 
-`table!` is cache-first and can build offline from a committed `.wormx/` cache.
-Configuration lives in `wormx.toml` (with `sqlx.toml` fallbacks), and cache
-behavior is controlled by `WORMX_OFFLINE`, `WORMX_OFFLINE_DIR`, and
-`WORMX_REDO_CACHE`.
+`table!` is cache-only during ordinary builds and reads a committed `.wormx/`
+cache. Refresh it with the CLI:
+
+```bash
+cargo wormx prepare
+```
+
+Configuration lives in `wormx.toml` (with `sqlx.toml` fallbacks).
+`WORMX_PREPARE` is the internal capture flag set by the CLI, and
+`WORMX_OFFLINE_DIR` selects an alternate/capture cache directory.
 
 See
 [`wormx-macros-core`](https://github.com/strawberyy-coconut/wormx/blob/master/wormx-macros-core/README.md)
@@ -100,7 +106,8 @@ for the full pipeline, configuration keys, and environment variables.
 
 ## Constraints
 
-- Migrations must run before the build that creates or refreshes the cache.
+- Migrations must run before `cargo wormx prepare`.
+- Normal builds never connect to a database; a cache miss is a compile error.
 - Generated code refers to `::wormx`, so `wormx` must be a direct dependency.
 - The schema cache contains metadata only; commit it so CI does not need a
   database.

@@ -81,11 +81,16 @@ pub fn cache_dirs(
     dirs
 }
 
+pub struct CachedLookup {
+    pub data: CachedTable,
+    pub path: PathBuf,
+}
+
 pub fn find_cached(
     dirs: &[PathBuf],
     db_name: &str,
     table: &TableRef,
-) -> Result<Option<CachedTable>, CacheError> {
+) -> Result<Option<CachedLookup>, CacheError> {
     let file_name = cache_file_name(db_name, table);
 
     for dir in dirs {
@@ -109,7 +114,7 @@ pub fn find_cached(
                 {
                     return Err(CacheError::Mismatch { path });
                 }
-                return Ok(Some(data));
+                return Ok(Some(CachedLookup { data, path }));
             }
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
             Err(source) => {
@@ -224,8 +229,9 @@ mod tests {
         let found = find_cached(std::slice::from_ref(&root), "PostgreSQL", &table)
             .unwrap()
             .expect("cache entry");
-        assert_eq!(found.db_name, "PostgreSQL");
-        assert_eq!(found.constraints.primary_key, vec!["id"]);
+        assert_eq!(found.data.db_name, "PostgreSQL");
+        assert_eq!(found.data.constraints.primary_key, vec!["id"]);
+        assert_eq!(found.path, path);
 
         let _ = std::fs::remove_dir_all(&root);
     }

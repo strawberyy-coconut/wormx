@@ -56,6 +56,7 @@ async fn main() {
         .unwrap_or(false);
 
     if !repo_cache {
+        println!("cargo:rustc-env=WORMX_PREPARE=1");
         println!("cargo:rustc-env=WORMX_OFFLINE_DIR={}", cache_dir.display());
     }
 }

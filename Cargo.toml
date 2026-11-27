@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "wormx-core", "wormx-macros-core", "wormx-macros", "wormx-drivers", "wormx-drivers/wormx-drivers-postgres", "wormx-drivers/wormx-drivers-sqlite", "wormx-drivers/wormx-drivers-mysql", "wormx-drivers/wormx-drivers-mssql", "tests/sqlite-fixture", "tests/postgres-fixture", "tests/mssql-fixture", "examples/sqlite", "examples/postgres", "examples/mssql"]
+members = [".", "wormx-core", "wormx-macros-core", "wormx-macros", "wormx-cli", "wormx-drivers", "wormx-drivers/wormx-drivers-postgres", "wormx-drivers/wormx-drivers-sqlite", "wormx-drivers/wormx-drivers-mysql", "wormx-drivers/wormx-drivers-mssql", "tests/sqlite-fixture", "tests/postgres-fixture", "tests/mssql-fixture", "examples/sqlite", "examples/postgres", "examples/mssql"]
 exclude = ["examples/mysql"]
 resolver = "2"
 
@@ -35,6 +35,11 @@ tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros"] }
 
 rusqlite = { version = "0.32", features = ["bundled"] }
 postgres = "0.19"
+
+clap = { version = "4", features = ["derive"] }
+anyhow = "1"
+cargo_metadata = "0.23"
+filetime = "0.2"
 
 [package]
 name = "wormx"

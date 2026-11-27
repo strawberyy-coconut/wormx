@@ -14,6 +14,8 @@ User-facing documentation lives elsewhere:
 
 - [Layering and capability policy](layering.md) — how `schema`, `plan`, `sql`,
   and `exec` fit together, and when a feature gets a capability marker.
+- [Command-line interface](cli.md) — `cargo wormx prepare`, the capture
+  pipeline, cache installation, and `--check`.
 - [Compile-time introspection](compile-time-introspection.md) — the `table!`
   pipeline, `TableDriver`, cache behavior, configuration, and offline builds.
 - [Backends and renderers](backends.md) — implementing a dialect, replacing a

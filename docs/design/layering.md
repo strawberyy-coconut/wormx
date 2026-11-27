@@ -9,6 +9,7 @@ backend that does not speak SQL, while SQL-specific spelling stays in one place.
 wormx
 ├── wormx-macros             proc-macro entry point: table!
 ├── wormx-macros-core        introspection, cache, config, codegen
+├── wormx-cli                cargo wormx prepare orchestration
 ├── wormx-drivers            umbrella for built-in drivers
 │   ├── wormx-drivers-postgres
 │   ├── wormx-drivers-sqlite
@@ -20,6 +21,10 @@ wormx
 `wormx` is the application facade. It re-exports the runtime and the built-in
 drivers behind features. Generated code refers to `::wormx`, so `wormx` must be a
 direct dependency.
+
+`wormx-cli` is a binary-only orchestration layer. It reads Cargo metadata and
+configuration, then runs `cargo check` with `WORMX_PREPARE=1`. It does not link
+the drivers or query the database itself, so it stays backend-neutral.
 
 ## Runtime layers
 

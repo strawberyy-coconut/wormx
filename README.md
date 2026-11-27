@@ -35,8 +35,9 @@ top of SQLx and works with the schema you already migrated.
   are normal parts of the API.
 - **Four SQL backends.** PostgreSQL, SQLite, MySQL, and SQL Server share one
   typed API without pretending their SQL is identical.
-- **Cache-friendly builds.** Commit the generated schema cache and build in CI
-  without a database.
+- **Prepare once, build anywhere.** Schema introspection is an explicit
+  `cargo wormx prepare` step. Commit `.wormx` and build in CI without a
+  database.
 
 ## Quick start
 
@@ -47,12 +48,20 @@ sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio",
 tokio = { version = "1", features = ["full"] }
 ```
 
-Apply your migrations first. wormx does not create or migrate schemas.
+Apply your migrations first. wormx does not create or migrate schemas. Then
+prepare the schema cache and build:
 
 ```bash
+cargo install wormx-cli
 sqlx migrate run
+cargo wormx prepare
 cargo build
 ```
+
+`cargo wormx prepare` reads the migrated schema and writes `.wormx/`. Commit that
+directory; normal builds only read it and never connect to the database. After a
+schema change, run `cargo wormx prepare` again. In CI, verify the cache with
+`cargo wormx prepare --check`.
 
 Define a table and use it:
 
@@ -330,12 +339,14 @@ wormx is built in layers:
 - `wormx-macros-core` reads the schema, manages the compile-time cache, and
   generates types.
 - `wormx-macros` is the `table!` entry point.
+- `wormx-cli` implements `cargo wormx prepare`.
 - `wormx-drivers` contains the built-in backends.
 
 The root README stays focused on using the library. The design constraints and
 future decisions live in [`docs/design/`](https://github.com/strawberyy-coconut/wormx/blob/master/docs/design/README.md):
 
 - [Layering and capability policy](https://github.com/strawberyy-coconut/wormx/blob/master/docs/design/layering.md)
+- [Command-line interface](https://github.com/strawberyy-coconut/wormx/blob/master/docs/design/cli.md)
 - [Compile-time introspection](https://github.com/strawberyy-coconut/wormx/blob/master/docs/design/compile-time-introspection.md)
 - [Backends and renderers](https://github.com/strawberyy-coconut/wormx/blob/master/docs/design/backends.md)
 - [Relations](https://github.com/strawberyy-coconut/wormx/blob/master/docs/design/relations.md)
@@ -346,6 +357,7 @@ Crate-level details live in the crate READMEs:
 - [`wormx-core`](https://github.com/strawberyy-coconut/wormx/blob/master/wormx-core/README.md)
 - [`wormx-macros-core`](https://github.com/strawberyy-coconut/wormx/blob/master/wormx-macros-core/README.md)
 - [`wormx-macros`](https://github.com/strawberyy-coconut/wormx/blob/master/wormx-macros/README.md)
+- [`wormx-cli`](https://github.com/strawberyy-coconut/wormx/blob/master/wormx-cli/README.md)
 - [`wormx-drivers`](https://github.com/strawberyy-coconut/wormx/blob/master/wormx-drivers/README.md)
 
 ## Examples and tests

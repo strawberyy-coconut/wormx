@@ -201,6 +201,11 @@ For compile-time introspection, see
 The short version is that a backend provides a `TableDriver` and either wires it
 into its own `table!` macro or calls `expand_table` directly.
 
+`cargo wormx prepare` does not need to know about the backend. It runs the
+application's own macro expansion with `WORMX_PREPARE=1`; a macro that delegates
+to `expand_table` inherits the capture behavior. See
+[the CLI design note](cli.md).
+
 ## Constraints and decisions
 
 - **Core does not own vendor spelling.** Driver syntax belongs in a driver crate,

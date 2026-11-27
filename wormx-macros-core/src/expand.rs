@@ -36,83 +36,87 @@ pub fn expand_table(input: TableMacroInput, drivers: &[TableDriver]) -> syn::Res
         workspace_root.as_deref(),
     );
 
-    // Cache-first by default. `WORMX_REDO_CACHE=1` skips this and goes to the database.
-    if !macro_env.redo_cache {
-        for driver in drivers {
-            match cache::find_cached(&dirs, driver.db_name(), &input.table) {
-                Ok(Some(data)) => {
-                    return driver.expand(
-                        &config,
-                        input,
-                        TableDataSource::Cached {
-                            data: Box::new(data),
-                        },
-                        None,
-                    );
-                }
-                Ok(None) => {}
-                Err(error) => {
-                    return Err(syn::Error::new(
-                        input.span,
-                        format!("failed to read wormx cache: {error}"),
-                    ));
-                }
+    // `cargo wormx prepare` opts into live introspection. Ordinary builds are
+    // cache-only and never connect to a database.
+    if macro_env.prepare {
+        let Some(database_url) = macro_env.database_url.as_deref() else {
+            return Err(syn::Error::new(
+                input.span,
+                format!(
+                    "`WORMX_PREPARE` is set, but `{}` is not; \
+                     run `cargo wormx prepare` instead of setting the variables by hand",
+                    config.database_url_var
+                ),
+            ));
+        };
+
+        let Some(save_dir) = macro_env.offline_dir.as_deref() else {
+            return Err(syn::Error::new(
+                input.span,
+                "`WORMX_PREPARE` is set, but `WORMX_OFFLINE_DIR` is not; \
+                 run `cargo wormx prepare` instead of setting the variables by hand",
+            ));
+        };
+
+        let driver = select_driver(database_url, &config, drivers).ok_or_else(|| {
+            let schemes = drivers
+                .iter()
+                .flat_map(|driver| driver.url_schemes().iter().copied())
+                .collect::<Vec<_>>();
+            syn::Error::new(
+                input.span,
+                format!(
+                    "no wormx driver matches database URL scheme {:?}; available schemes: {}",
+                    url_scheme(database_url),
+                    if schemes.is_empty() {
+                        "<none>".to_owned()
+                    } else {
+                        schemes.join(", ")
+                    }
+                ),
+            )
+        })?;
+
+        return driver.expand(
+            &config,
+            input,
+            TableDataSource::Live {
+                database_url: database_url.to_owned(),
+            },
+            Some(save_dir),
+        );
+    }
+
+    for driver in drivers {
+        match cache::find_cached(&dirs, driver.db_name(), &input.table) {
+            Ok(Some(found)) => {
+                return driver.expand(
+                    &config,
+                    input,
+                    TableDataSource::Cached {
+                        data: Box::new(found.data),
+                        path: found.path,
+                    },
+                    None,
+                );
+            }
+            Ok(None) => {}
+            Err(error) => {
+                return Err(syn::Error::new(
+                    input.span,
+                    format!("failed to read wormx cache: {error}"),
+                ));
             }
         }
     }
 
-    if macro_env.offline {
-        return Err(syn::Error::new(
-            input.span,
-            format!(
-                "`WORMX_OFFLINE` is set, but there is no cached schema for table {}; \
-                 run a build with `{}` set and without `WORMX_OFFLINE` to refresh .wormx",
-                input.table, config.database_url_var
-            ),
-        ));
-    }
-
-    let Some(database_url) = macro_env.database_url.clone() else {
-        return Err(syn::Error::new(
-            input.span,
-            format!(
-                "no cached schema for table {} and `{}` is not set; \
-                 set the database URL or provide a cache in .wormx",
-                input.table, config.database_url_var
-            ),
-        ));
-    };
-
-    let driver = select_driver(&database_url, &config, drivers).ok_or_else(|| {
-        let schemes = drivers
-            .iter()
-            .flat_map(|driver| driver.url_schemes().iter().copied())
-            .collect::<Vec<_>>();
-        syn::Error::new(
-            input.span,
-            format!(
-                "no wormx driver matches database URL scheme {:?}; available schemes: {}",
-                url_scheme(&database_url),
-                if schemes.is_empty() {
-                    "<none>".to_owned()
-                } else {
-                    schemes.join(", ")
-                }
-            ),
-        )
-    })?;
-
-    let save_dir = macro_env
-        .offline_dir
-        .clone()
-        .unwrap_or_else(|| config.cache_dir.clone());
-
-    driver.expand(
-        &config,
-        input,
-        TableDataSource::Live { database_url },
-        Some(&save_dir),
-    )
+    Err(syn::Error::new(
+        input.span,
+        format!(
+            "no cached schema for table {}; run `cargo wormx prepare` to refresh .wormx",
+            input.table
+        ),
+    ))
 }
 
 fn select_driver<'a>(

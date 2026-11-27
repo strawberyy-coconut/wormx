@@ -1,8 +1,9 @@
 //! Typed table generation and a query DSL for SQLx.
 //!
-//! `wormx` reads your migrated database schema at compile time and generates
-//! row types, table metadata, relation accessors, and a typed builder API. It
-//! does not create or migrate schemas: run SQLx migrations first, then build.
+//! `wormx` generates row types, table metadata, relation accessors, and a typed
+//! builder API at compile time from a prepared snapshot of your migrated schema.
+//! It does not create or migrate schemas: run SQLx migrations, then
+//! `cargo wormx prepare`, then build.
 //!
 //! # Quick start
 //!
@@ -15,7 +16,15 @@
 //! tokio = { version = "1", features = ["full"] }
 //! ```
 //!
-//! Apply migrations with SQLx, then generate a table and query it:
+//! Apply migrations with SQLx and prepare the schema cache:
+//!
+//! ```bash
+//! cargo install wormx-cli
+//! sqlx migrate run
+//! cargo wormx prepare
+//! ```
+//!
+//! Then generate a table and query it:
 //!
 //! ```rust,ignore
 //! wormx::table!("public.users");
@@ -40,10 +49,11 @@
 //! }
 //! ```
 //!
-//! `table!` reads the schema from the configured database URL or from the
-//! compile-time cache in `.wormx/`. Commit that cache so CI builds do not need
-//! a database. See [compile-time introspection] for the cache and configuration
-//! rules.
+//! `table!` reads the schema cache in `.wormx/`. Refresh it with
+//! `cargo wormx prepare` after migrations; normal builds never connect to a
+//! database. Commit that cache so CI builds do not need one. See
+//! [compile-time introspection] and the [CLI design note] for the cache and
+//! configuration rules.
 //!
 //! # Common tasks
 //!
@@ -162,9 +172,11 @@
 //!
 //! - [Root README](https://github.com/strawberyy-coconut/wormx/blob/master/README.md)
 //! - [Design notes](https://github.com/strawberyy-coconut/wormx/blob/master/docs/design/README.md)
+//! - [Command-line interface](https://github.com/strawberyy-coconut/wormx/blob/master/docs/design/cli.md)
 //! - [Compile-time introspection](https://github.com/strawberyy-coconut/wormx/blob/master/docs/design/compile-time-introspection.md)
 //! - [SQL fidelity](https://github.com/strawberyy-coconut/wormx/blob/master/docs/design/sql-fidelity.md)
 //!
+//! [cli design note]: https://github.com/strawberyy-coconut/wormx/blob/master/docs/design/cli.md
 //! [compile-time introspection]: https://github.com/strawberyy-coconut/wormx/blob/master/docs/design/compile-time-introspection.md
 
 pub use sqlx;

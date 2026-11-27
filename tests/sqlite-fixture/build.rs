@@ -122,5 +122,6 @@ fn main() {
 
     let database_url = format!("sqlite://{}", db_path.display());
     println!("cargo:rustc-env=DATABASE_URL={database_url}");
+    println!("cargo:rustc-env=WORMX_PREPARE=1");
     println!("cargo:rustc-env=WORMX_OFFLINE_DIR={}", cache_dir.display());
 }

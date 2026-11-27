@@ -59,6 +59,7 @@ fn main() {
     let _ = std::fs::remove_dir_all(&cache_dir);
 
     println!("cargo:rustc-env=DATABASE_URL={url}");
+    println!("cargo:rustc-env=WORMX_PREPARE=1");
     println!("cargo:rustc-env=WORMX_OFFLINE_DIR={}", cache_dir.display());
 }
 
