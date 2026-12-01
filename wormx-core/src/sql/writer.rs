@@ -2,7 +2,9 @@
 
 use sqlx_core::error::Result;
 
-use super::syntax::{ReturningOp, ReturningPosition, SqlDialect, UpdateLimitPosition};
+use super::syntax::{
+    DeleteLimitPosition, ReturningOp, ReturningPosition, SqlDialect, UpdateLimitPosition,
+};
 pub use crate::plan::command::Writer;
 
 /// Compatibility alias for the old name.
@@ -54,6 +56,20 @@ impl<D: SqlDialect> Writer<D> {
 
     pub fn write_delete(&mut self) {
         D::write_delete(self);
+    }
+
+    pub fn write_delete_target(&mut self, limit: Option<u64>) -> Result<()> {
+        let dialect = self.dialect().clone();
+        dialect.write_delete_target(limit, self)
+    }
+
+    pub fn delete_limit_position(&self) -> Option<DeleteLimitPosition> {
+        self.dialect().delete_limit_position()
+    }
+
+    pub fn write_delete_limit(&mut self, limit: u64, position: DeleteLimitPosition) -> Result<()> {
+        let dialect = self.dialect().clone();
+        dialect.write_delete_limit(limit, position, self)
     }
 
     pub fn write_returning(&mut self) {

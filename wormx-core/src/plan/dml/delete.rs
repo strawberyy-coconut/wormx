@@ -11,7 +11,7 @@ use sqlx_core::query_as::query_as_with;
 use sqlx_core::sql_str::{AssertSqlSafe, SqlSafeStr};
 
 use crate::exec::{Db, Transaction};
-use crate::plan::backend::{Dialect, SupportsReturning, SupportsSourceSuffix};
+use crate::plan::backend::{Dialect, SupportsDeleteLimit, SupportsReturning, SupportsSourceSuffix};
 use crate::plan::dml::Returning;
 use crate::plan::expr::Expr;
 use crate::plan::join::TableSource;
@@ -22,6 +22,7 @@ use crate::schema::Table;
 pub struct Delete<D: Dialect + Clone, T: Table> {
     db: Db<D>,
     source: TableSource,
+    limit: Option<u64>,
     filters: Vec<Expr<bool, D>>,
     _marker: PhantomData<fn() -> T>,
 }
@@ -31,9 +32,23 @@ impl<D: Dialect + Clone, T: Table> Delete<D, T> {
         Self {
             db,
             source: TableSource::new(T::DEF, None),
+            limit: None,
             filters: Vec::new(),
             _marker: PhantomData,
         }
+    }
+
+    /// Limits how many rows the delete may affect.
+    ///
+    /// Available only for dialects that implement [`SupportsDeleteLimit`]. The
+    /// dialect decides the spelling, for example SQL Server's
+    /// `DELETE TOP (n) FROM ...` or MySQL's `DELETE ... LIMIT n`.
+    pub fn limit(mut self, limit: u64) -> Self
+    where
+        D: SupportsDeleteLimit,
+    {
+        self.limit = Some(limit);
+        self
     }
 
     /// Attaches an opaque, dialect-defined suffix to the target table.
@@ -94,6 +109,7 @@ impl<D: Dialect + Clone, T: Table> Delete<D, T> {
         D::Delete::default().write(
             DeletePlan {
                 table: self.source,
+                limit: self.limit,
                 filters: &mut self.filters,
                 returning,
             },

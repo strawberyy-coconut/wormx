@@ -74,6 +74,7 @@ Capabilities are marker traits so unsupported use is a compile-time error:
 | `SupportsSourceSuffix` | typed `with_source_suffix` builders |
 | `SupportsStatementTail` | typed `with_tail` builders |
 | `SupportsUpdateLimit` | `Update::limit` and driver spellings such as `TOP` |
+| `SupportsDeleteLimit` | `Delete::limit` and driver spellings such as `TOP` |
 | `SupportsUpsert` | `Db::upsert` and `Transaction::upsert` |
 | `SupportsFullTextSearch` | driver/extension APIs for full-text search |
 | `SupportsJson` | driver/extension APIs for JSON values |

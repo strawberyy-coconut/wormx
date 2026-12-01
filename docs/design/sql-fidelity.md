@@ -23,8 +23,9 @@ deliberately left to raw SQL.
 - `CASE WHEN ... THEN ... ELSE ... END` and `CAST(expr AS type)`
 - CTEs (`.with(...)`) and window functions (`.over(...)`)
 - insert, update, delete, and upsert builders
-- row-limited `UPDATE` on dialects implementing `SupportsUpdateLimit`, rendered
-  as SQL Server's `TOP (n)` or MySQL's `LIMIT n`
+- row-limited `UPDATE` and `DELETE` on dialects implementing
+  `SupportsUpdateLimit` / `SupportsDeleteLimit`, rendered as SQL Server's
+  `TOP (n)` or MySQL's `LIMIT n`
 - multi-row `INSERT` and `UPSERT`, plus per-row `UPDATE ... CASE` batches
 - `RETURNING` on dialects that support it (`.returning().exec()`)
 - driver-specific `LIMIT`/`OFFSET` spelling, plus opaque source suffixes and
@@ -52,9 +53,9 @@ hiding it. Raw SQL exists so applications are not blocked in the meantime.
   constant, never user input.
 - **Rows are not validated against SQL type declarations.** `sql_function!` and
   `operator!` check arity, not the database's result type.
-- **Row-limited `UPDATE` is not standard SQL.** It is capability-gated and each
-  dialect supplies its own spelling. `TOP` also does not define which rows are
-  selected without an ordering.
+- **Row-limited `UPDATE` and `DELETE` are not standard SQL.** They are
+  capability-gated and each dialect supplies its own spelling. `TOP` also does
+  not define which rows are selected without an ordering.
 - **Batch statements are single statements.** Keep batches within the database's
   bind-parameter limit.
 - **`update_many` has one key column.** That is a current shape constraint, not a

@@ -142,6 +142,11 @@ row-limited `UPDATE`. A dialect that implements `SupportsUpdateLimit` returns
 `BeforeTarget` for SQL Server's `TOP (n)` or `AfterWhere` for a trailing
 `LIMIT n`; the default hook renders the trailing `LIMIT`.
 
+`DELETE` follows the same pattern with `DeleteLimitPosition`,
+`write_delete_target`, and `write_delete_limit`. `BeforeFrom` produces SQL
+Server's `DELETE TOP (n) FROM ...`, while `AfterWhere` produces a trailing
+`LIMIT n`.
+
 ## Extension functions and operators
 
 Application code can declare database functions without touching core:

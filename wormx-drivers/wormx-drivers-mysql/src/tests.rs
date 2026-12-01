@@ -1,6 +1,7 @@
 use wormx_core::{
-    Column, ColumnDef, Expr, InsertManyPlan, InsertRenderer, SqlInsert, SqlSyntax, SqlUpdate,
-    SqlWriter, TableDef, TableSource, UpdatePlan, UpdateRenderer, UpsertManyPlan, UpsertRenderer,
+    Column, ColumnDef, DeletePlan, DeleteRenderer, Expr, InsertManyPlan, InsertRenderer, SqlDelete,
+    SqlInsert, SqlSyntax, SqlUpdate, SqlWriter, TableDef, TableSource, UpdatePlan, UpdateRenderer,
+    UpsertManyPlan, UpsertRenderer,
 };
 
 use super::{MySqlDialect, MySqlUpsert};
@@ -137,4 +138,23 @@ fn renders_update_limit() {
         .expect("render update limit");
     let (sql, _) = writer.finish();
     assert_eq!(sql, "UPDATE `users` SET `name` = ? WHERE (1 = 1) LIMIT 10");
+}
+
+#[test]
+fn renders_delete_limit() {
+    let mut filters = vec![Expr::<bool, MySqlDialect>::raw("1 = 1")];
+    let mut writer = SqlWriter::new(MySqlDialect);
+    SqlDelete
+        .write(
+            DeletePlan {
+                table: TableSource::new(&TABLE, None),
+                limit: Some(10),
+                filters: &mut filters,
+                returning: false,
+            },
+            &mut writer,
+        )
+        .expect("render delete limit");
+    let (sql, _) = writer.finish();
+    assert_eq!(sql, "DELETE FROM `users` WHERE (1 = 1) LIMIT 10");
 }

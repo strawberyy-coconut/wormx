@@ -87,3 +87,11 @@ pub trait SupportsUpsert: Dialect {}
 /// marker also chooses the spelling through its update renderer or its
 /// [`crate::sql::SqlSyntax`] hooks.
 pub trait SupportsUpdateLimit: Dialect {}
+/// Marks a dialect that supports limiting the number of rows a `DELETE`
+/// affects.
+///
+/// This gates [`crate::plan::dml::Delete::limit`] at compile time. Row-limited
+/// `DELETE` is not part of standard SQL, so a dialect that implements this
+/// marker also chooses the spelling through its delete renderer or its
+/// [`crate::sql::SqlSyntax`] hooks.
+pub trait SupportsDeleteLimit: Dialect {}

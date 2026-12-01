@@ -38,6 +38,7 @@ SQL Server implements:
 - `SupportsSourceSuffix` — table hints
 - `SupportsStatementTail` — `OPTION (...)`
 - `SupportsUpdateLimit` — `UPDATE TOP (n)` via `MssqlUpdateExt::top`
+- `SupportsDeleteLimit` — `DELETE TOP (n)` via `MssqlDeleteExt::top`
 
 SQL Server does not implement `SupportsUsing` or `SupportsNaturalJoin`, so joins
 must use `ON`. It does not implement `SupportsArrays` or `SupportsJson`.
@@ -85,25 +86,31 @@ db.update::<Users>()
 `TableHint` covers common hints; use `TableHint::Raw` for others or for a
 combined string.
 
-## Row-limited updates
+## Row-limited updates and deletes
 
 SQL Server places `TOP` before the target table. This crate adds
-`MssqlUpdateExt::top`, which delegates to the core capability and renders
-`UPDATE TOP (n) ...`:
+`MssqlUpdateExt::top` and `MssqlDeleteExt::top`, which delegate to the core
+capabilities and render `UPDATE TOP (n) ...` / `DELETE TOP (n) FROM ...`:
 
 ```rust
-use wormx::MssqlUpdateExt;
+use wormx::{MssqlDeleteExt, MssqlUpdateExt};
 
 db.update::<Users>()
     .top(100)
     .set(Users::fields().active(), false)
     .exec()
     .await?;
+
+db.delete::<Users>()
+    .top(100)
+    .filter(Users::fields().active().eq(false))
+    .exec()
+    .await?;
 ```
 
-The core `Update::limit(n)` method is also available for `MssqlDialect` and
-renders the same SQL. `TOP` has no ordering, so which rows are updated is not
-deterministic unless the filter and data make it so.
+The core `Update::limit(n)` and `Delete::limit(n)` methods are also available for
+`MssqlDialect` and render the same SQL. `TOP` has no ordering, so which rows are
+affected is not deterministic unless the filter and data make it so.
 
 ## Compile-time introspection
 

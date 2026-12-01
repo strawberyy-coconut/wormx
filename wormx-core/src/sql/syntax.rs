@@ -38,6 +38,16 @@ pub enum UpdateLimitPosition {
     AfterWhere,
 }
 
+/// Where a dialect places a `DELETE` row-limit clause.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeleteLimitPosition {
+    /// Between `DELETE` and `FROM`, as in SQL Server's
+    /// `DELETE TOP (n) FROM ...`.
+    BeforeFrom,
+    /// After the `WHERE` clause, as in MySQL's `DELETE ... LIMIT n`.
+    AfterWhere,
+}
+
 /// Generic SQL spelling hooks used by the built-in renderers.
 ///
 /// The neutral [`Dialect`] identifies the database and chooses renderers; this
@@ -109,6 +119,49 @@ pub trait SqlSyntax: Dialect + 'static + Sized + Send + Sync {
         }
     }
 
+    /// Returns where this dialect places a `DELETE` row-limit clause.
+    ///
+    /// The default returns `None`. A dialect that implements
+    /// [`crate::plan::backend::SupportsDeleteLimit`] must override this so the
+    /// generic delete renderer can place the clause correctly.
+    fn delete_limit_position(&self) -> Option<DeleteLimitPosition>
+    where
+        Self: Dialect,
+    {
+        None
+    }
+
+    /// Writes the dialect's `DELETE` row-limit clause.
+    ///
+    /// For [`DeleteLimitPosition::BeforeFrom`], the hook supplies the clause
+    /// between `DELETE` and `FROM`, including its separator. For
+    /// [`DeleteLimitPosition::AfterWhere`], the hook supplies a leading
+    /// separator.
+    ///
+    /// The default writes a trailing `LIMIT`, which matches MySQL and SQLite.
+    /// A dialect that returns [`DeleteLimitPosition::BeforeFrom`] must override
+    /// this hook.
+    fn write_delete_limit(
+        &self,
+        limit: u64,
+        position: DeleteLimitPosition,
+        writer: &mut SqlWriter<Self>,
+    ) -> Result<()>
+    where
+        Self: Dialect,
+    {
+        match position {
+            DeleteLimitPosition::AfterWhere => {
+                writer.push(" LIMIT ");
+                writer.push(&limit.to_string());
+                Ok(())
+            }
+            DeleteLimitPosition::BeforeFrom => Err(Error::InvalidArgument(
+                "this dialect does not render prefix DELETE row limits".to_owned(),
+            )),
+        }
+    }
+
     fn write_select(distinct: bool, writer: &mut SqlWriter<Self>)
     where
         Self: Dialect,
@@ -173,6 +226,27 @@ pub trait SqlSyntax: Dialect + 'static + Sized + Send + Sync {
         Self: Dialect,
     {
         writer.push("DELETE FROM ");
+    }
+
+    /// Writes the beginning of a `DELETE`, including an optional prefix row
+    /// limit.
+    ///
+    /// The default writes the ordinary `DELETE FROM ` spelling and rejects a
+    /// prefix limit. A dialect that returns
+    /// [`DeleteLimitPosition::BeforeFrom`] must override this hook.
+    fn write_delete_target(&self, limit: Option<u64>, writer: &mut SqlWriter<Self>) -> Result<()>
+    where
+        Self: Dialect,
+    {
+        if limit.is_some() && self.delete_limit_position() == Some(DeleteLimitPosition::BeforeFrom)
+        {
+            return Err(Error::InvalidArgument(
+                "this dialect does not render prefix DELETE row limits".to_owned(),
+            ));
+        }
+
+        Self::write_delete(writer);
+        Ok(())
     }
 
     fn write_returning(writer: &mut SqlWriter<Self>)

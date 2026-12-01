@@ -123,6 +123,23 @@ impl<T: Table> MssqlUpdateExt for Update<MssqlDialect, T> {
     }
 }
 
+/// SQL Server delete extensions.
+pub trait MssqlDeleteExt: Sized {
+    /// Restricts the delete to at most `count` rows.
+    ///
+    /// This renders SQL Server's `DELETE TOP (count) FROM ...`. `TOP` without
+    /// an accompanying ordering does not define which rows are selected, so
+    /// the affected rows are not deterministic unless the filter and data make
+    /// them so.
+    fn top(self, count: u64) -> Self;
+}
+
+impl<T: Table> MssqlDeleteExt for Delete<MssqlDialect, T> {
+    fn top(self, count: u64) -> Self {
+        self.limit(count)
+    }
+}
+
 /// SQL Server statement-tail builders.
 pub trait MssqlStatementExt: Sized {
     /// Sets the body of a SQL Server `OPTION (...)` clause, for example

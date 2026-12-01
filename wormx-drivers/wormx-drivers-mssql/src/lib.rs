@@ -10,7 +10,9 @@ mod macros;
 mod tests;
 
 pub use dialect::MssqlDialect;
-pub use ext::{IntoTableHint, MssqlStatementExt, MssqlTableExt, MssqlUpdateExt, TableHint};
+pub use ext::{
+    IntoTableHint, MssqlDeleteExt, MssqlStatementExt, MssqlTableExt, MssqlUpdateExt, TableHint,
+};
 pub use upsert::MssqlUpsert;
 
 #[cfg(feature = "macros")]

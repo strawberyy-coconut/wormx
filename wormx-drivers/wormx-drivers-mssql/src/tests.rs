@@ -182,6 +182,7 @@ fn renders_output_for_returning_dml() {
         .write(
             DeletePlan {
                 table: TableSource::new(&TABLE, None),
+                limit: None,
                 filters: &mut filters,
                 returning: true,
             },
@@ -216,6 +217,28 @@ fn renders_update_top() {
     assert_eq!(
         sql,
         "UPDATE TOP (10) [dbo].[wormx_users] SET [name] = ? WHERE (1 = 1)"
+    );
+}
+
+#[test]
+fn renders_delete_top() {
+    let mut filters = vec![Expr::<bool, MssqlDialect>::raw("1 = 1")];
+    let mut writer = SqlWriter::new(MssqlDialect);
+    SqlDelete
+        .write(
+            DeletePlan {
+                table: TableSource::new(&TABLE, None),
+                limit: Some(10),
+                filters: &mut filters,
+                returning: true,
+            },
+            &mut writer,
+        )
+        .expect("render delete top");
+    let (sql, _args) = writer.finish();
+    assert_eq!(
+        sql,
+        "DELETE TOP (10) FROM [dbo].[wormx_users] OUTPUT DELETED.* WHERE (1 = 1)"
     );
 }
 
@@ -338,6 +361,7 @@ fn renders_table_hints_and_options() {
         .write(
             wormx_core::DeletePlan {
                 table: TableSource::new(&TABLE, None).with_suffix("READPAST"),
+                limit: None,
                 filters: &mut filters,
                 returning: false,
             },

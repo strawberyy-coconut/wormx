@@ -54,11 +54,11 @@ pub use sql::render::{
     write_values_rows,
 };
 pub use sql::{
-    Dialect, Fixity, Function, FunctionArgs, Operator, OperatorExpr, ReturningOp,
-    ReturningPosition, SqlDialect, SqlSyntax, SqlWriter, SupportsArrays, SupportsFullJoin,
-    SupportsFullTextSearch, SupportsJson, SupportsNaturalJoin, SupportsReturning,
-    SupportsSourceSuffix, SupportsStatementTail, SupportsUpdateLimit, SupportsUpsert,
-    SupportsUsing, Textual, UpdateLimitPosition, Writer, call,
+    DeleteLimitPosition, Dialect, Fixity, Function, FunctionArgs, Operator, OperatorExpr,
+    ReturningOp, ReturningPosition, SqlDialect, SqlSyntax, SqlWriter, SupportsArrays,
+    SupportsDeleteLimit, SupportsFullJoin, SupportsFullTextSearch, SupportsJson,
+    SupportsNaturalJoin, SupportsReturning, SupportsSourceSuffix, SupportsStatementTail,
+    SupportsUpdateLimit, SupportsUpsert, SupportsUsing, Textual, UpdateLimitPosition, Writer, call,
 };
 
 // Backwards-compatible module paths. Prefer `schema`, `plan`, `sql`, and

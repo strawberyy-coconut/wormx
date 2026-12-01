@@ -34,8 +34,9 @@ PostgreSQL implements:
 - `SupportsArrays`
 
 The last three are extension markers; core has no portable API for those
-features. PostgreSQL does not implement `SupportsUpdateLimit` because it has no
-direct row-limited `UPDATE` syntax.
+features. PostgreSQL does not implement `SupportsUpdateLimit` or
+`SupportsDeleteLimit` because it has no direct row-limited `UPDATE`/`DELETE`
+syntax.
 
 ## Upsert behavior
 

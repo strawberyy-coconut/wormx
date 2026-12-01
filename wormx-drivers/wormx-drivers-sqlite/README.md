@@ -40,9 +40,9 @@ SQLite implements:
 - `SupportsJson`
 
 The full-text and JSON markers are extension points; core has no portable query
-API for them. SQLite does not implement `SupportsArrays` or
-`SupportsUpdateLimit`; `UPDATE ... LIMIT` is only available when SQLite is built
-with `SQLITE_ENABLE_UPDATE_DELETE_LIMIT`.
+API for them. SQLite does not implement `SupportsArrays`,
+`SupportsUpdateLimit`, or `SupportsDeleteLimit`; `UPDATE/DELETE ... LIMIT` is
+only available when SQLite is built with `SQLITE_ENABLE_UPDATE_DELETE_LIMIT`.
 
 ## Compile-time introspection
 

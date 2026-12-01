@@ -1,8 +1,9 @@
 use sqlx_core::error::Result;
 use wormx_core::{
-    Dialect, ReturningOp, ReturningPosition, SqlSyntax, SqlWriter, SupportsFullJoin,
-    SupportsFullTextSearch, SupportsReturning, SupportsSourceSuffix, SupportsStatementTail,
-    SupportsUpdateLimit, SupportsUpsert, UpdateLimitPosition,
+    DeleteLimitPosition, Dialect, ReturningOp, ReturningPosition, SqlSyntax, SqlWriter,
+    SupportsDeleteLimit, SupportsFullJoin, SupportsFullTextSearch, SupportsReturning,
+    SupportsSourceSuffix, SupportsStatementTail, SupportsUpdateLimit, SupportsUpsert,
+    UpdateLimitPosition,
 };
 
 use super::upsert::MssqlUpsert;
@@ -63,6 +64,31 @@ impl SqlSyntax for MssqlDialect {
         Ok(())
     }
 
+    fn delete_limit_position(&self) -> Option<DeleteLimitPosition> {
+        Some(DeleteLimitPosition::BeforeFrom)
+    }
+
+    fn write_delete_limit(
+        &self,
+        limit: u64,
+        _position: DeleteLimitPosition,
+        writer: &mut SqlWriter<Self>,
+    ) -> Result<()> {
+        writer.push(" TOP (");
+        writer.push(&limit.to_string());
+        writer.push(")");
+        Ok(())
+    }
+
+    fn write_delete_target(&self, limit: Option<u64>, writer: &mut SqlWriter<Self>) -> Result<()> {
+        writer.push("DELETE");
+        if let Some(limit) = limit {
+            self.write_delete_limit(limit, DeleteLimitPosition::BeforeFrom, writer)?;
+        }
+        writer.push(" FROM ");
+        Ok(())
+    }
+
     fn returning_position(&self, op: ReturningOp) -> ReturningPosition {
         match op {
             ReturningOp::Insert => ReturningPosition::BeforeValues,
@@ -117,5 +143,6 @@ impl SupportsSourceSuffix for MssqlDialect {}
 impl SupportsStatementTail for MssqlDialect {}
 impl SupportsFullTextSearch for MssqlDialect {}
 impl SupportsReturning for MssqlDialect {}
+impl SupportsDeleteLimit for MssqlDialect {}
 impl SupportsUpdateLimit for MssqlDialect {}
 impl SupportsUpsert for MssqlDialect {}

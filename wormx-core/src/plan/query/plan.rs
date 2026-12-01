@@ -104,6 +104,8 @@ pub struct UpdatePlan<'a, D: Dialect> {
 pub struct DeletePlan<'a, D: Dialect> {
     /// The target table, including optional hints.
     pub table: TableSource,
+    /// The maximum number of rows to delete, when the dialect supports it.
+    pub limit: Option<u64>,
     pub filters: &'a mut [Expr<bool, D>],
     pub returning: bool,
 }

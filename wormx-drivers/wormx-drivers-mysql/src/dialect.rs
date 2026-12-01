@@ -1,6 +1,7 @@
 use wormx_core::{
-    Dialect, SqlSyntax, SqlWriter, SupportsFullTextSearch, SupportsJson, SupportsNaturalJoin,
-    SupportsUpdateLimit, SupportsUpsert, SupportsUsing, UpdateLimitPosition,
+    DeleteLimitPosition, Dialect, SqlSyntax, SqlWriter, SupportsDeleteLimit,
+    SupportsFullTextSearch, SupportsJson, SupportsNaturalJoin, SupportsUpdateLimit, SupportsUpsert,
+    SupportsUsing, UpdateLimitPosition,
 };
 
 use super::upsert::MySqlUpsert;
@@ -48,6 +49,10 @@ impl SqlSyntax for MySqlDialect {
         Some(UpdateLimitPosition::AfterWhere)
     }
 
+    fn delete_limit_position(&self) -> Option<DeleteLimitPosition> {
+        Some(DeleteLimitPosition::AfterWhere)
+    }
+
     fn write_insert_default(writer: &mut SqlWriter<Self>) {
         writer.push(" () VALUES ()");
     }
@@ -64,5 +69,6 @@ impl SupportsUsing for MySqlDialect {}
 impl SupportsNaturalJoin for MySqlDialect {}
 impl SupportsFullTextSearch for MySqlDialect {}
 impl SupportsJson for MySqlDialect {}
+impl SupportsDeleteLimit for MySqlDialect {}
 impl SupportsUpdateLimit for MySqlDialect {}
 impl SupportsUpsert for MySqlDialect {}

@@ -5,7 +5,9 @@ use crate::plan::query::{
     DeletePlan, DeleteRenderer, InsertManyPlan, InsertPlan, InsertRenderer, UpdatePlan,
     UpdateRenderer,
 };
-use crate::sql::{ReturningOp, ReturningPosition, SqlDialect, SqlWriter, UpdateLimitPosition};
+use crate::sql::{
+    DeleteLimitPosition, ReturningOp, ReturningPosition, SqlDialect, SqlWriter, UpdateLimitPosition,
+};
 
 use super::helpers::write_filters;
 use super::select::push_table;
@@ -205,7 +207,16 @@ pub struct SqlDelete;
 
 impl<D: SqlDialect> DeleteRenderer<D> for SqlDelete {
     fn write(&self, plan: DeletePlan<'_, D>, writer: &mut SqlWriter<D>) -> Result<()> {
-        writer.write_delete();
+        let limit_position = match plan.limit {
+            Some(_) => Some(writer.delete_limit_position().ok_or_else(|| {
+                Error::InvalidArgument(
+                    "DELETE row limits require a dialect that supports them".to_owned(),
+                )
+            })?),
+            None => None,
+        };
+
+        writer.write_delete_target(plan.limit)?;
         plan.table.render(writer);
 
         let returning_position = plan
@@ -217,6 +228,10 @@ impl<D: SqlDialect> DeleteRenderer<D> for SqlDelete {
         }
 
         write_filters(writer, plan.filters)?;
+
+        if let (Some(limit), Some(DeleteLimitPosition::AfterWhere)) = (plan.limit, limit_position) {
+            writer.write_delete_limit(limit, DeleteLimitPosition::AfterWhere)?;
+        }
 
         if plan.returning && returning_position != Some(ReturningPosition::BeforeWhere) {
             writer.write_returning_clause(ReturningOp::Delete);
