@@ -395,3 +395,39 @@ mod macros {
 
 #[cfg(feature = "macros")]
 pub use macros::SQLITE;
+
+#[cfg(test)]
+mod tests {
+    use wormx_core::{
+        Dialect, SqlDelete, SqlInsert, SqlSelect, SqlSyntax, SqlUpdate, SqlUpsert,
+        SupportsStatementTail, Writer,
+    };
+
+    /// A dialect that claims tail support without supplying a tail renderer.
+    #[derive(Debug, Clone, Copy, Default)]
+    struct MissingTailRenderer;
+
+    impl Dialect for MissingTailRenderer {
+        type DB = sqlx_sqlite::Sqlite;
+
+        type Select = SqlSelect;
+        type Insert = SqlInsert;
+        type Update = SqlUpdate;
+        type Delete = SqlDelete;
+        type Upsert = SqlUpsert;
+
+        fn quote_ident(&self, name: &str) -> String {
+            format!("\"{}\"", name.replace('"', "\"\""))
+        }
+    }
+
+    impl SqlSyntax for MissingTailRenderer {}
+    impl SupportsStatementTail for MissingTailRenderer {}
+
+    #[test]
+    #[should_panic(expected = "implements SupportsStatementTail but does not override")]
+    fn statement_tail_default_is_loud() {
+        let mut writer = Writer::new(MissingTailRenderer);
+        writer.write_tail("RECOMPILE");
+    }
+}

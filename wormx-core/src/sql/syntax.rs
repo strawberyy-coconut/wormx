@@ -1,5 +1,6 @@
 //! SQL dialect traits and generic spelling hooks.
 
+use sqlx_core::database::Database;
 use sqlx_core::error::{Error, Result};
 
 use super::writer::SqlWriter;
@@ -479,6 +480,11 @@ pub trait SqlSyntax: Dialect + 'static + Sized + Send + Sync {
     ///
     /// Core assigns no meaning to the text. The default ignores it; a dialect
     /// that supports source suffixes interprets and renders it.
+    ///
+    /// Unlike [`SqlSyntax::write_tail`], the default is a no-op because
+    /// [`crate::plan::join::TableSource::with_suffix`] is a public, ungated
+    /// plan escape hatch. A dialect that implements `SupportsSourceSuffix`
+    /// should still override this hook.
     fn write_source_suffix(&self, _suffix: &str, _writer: &mut SqlWriter<Self>)
     where
         Self: Dialect,
@@ -487,12 +493,21 @@ pub trait SqlSyntax: Dialect + 'static + Sized + Send + Sync {
 
     /// Writes an opaque, dialect-defined tail for a statement.
     ///
-    /// Core assigns no meaning to the text. The default ignores it; a dialect
-    /// that supports a trailing clause interprets and renders it.
+    /// Core assigns no meaning to the text. A dialect that supports a trailing
+    /// clause interprets and renders it.
+    ///
+    /// The default panics so a dialect that implements
+    /// [`crate::plan::backend::SupportsStatementTail`] without overriding this
+    /// hook fails loudly instead of silently dropping the clause. A dialect
+    /// that never sets a tail never reaches the default.
     fn write_tail(&self, _tail: &str, _writer: &mut SqlWriter<Self>)
     where
         Self: Dialect,
     {
+        unimplemented!(
+            "{} implements SupportsStatementTail but does not override SqlSyntax::write_tail",
+            Self::DB::NAME
+        );
     }
 
     fn write_operator(operator: &str, writer: &mut SqlWriter<Self>)

@@ -520,7 +520,11 @@ mod tests {
                     orders: &mut orders,
                     limit: None,
                     offset: None,
-                    tail: Some("RECOMPILE"),
+                    // `write_tail` is loud when a dialect claims
+                    // `SupportsStatementTail` without a renderer, so the
+                    // external renderer test leaves it unset. The panic case is
+                    // covered in `wormx-drivers-sqlite`.
+                    tail: None,
                 },
                 &mut writer,
             )
@@ -530,7 +534,6 @@ mod tests {
         assert!(sql.contains(" JOIN "), "{sql}");
         assert!(sql.contains("\"t\""), "{sql}");
         assert!(!sql.contains("ROWLOCK"), "{sql}");
-        assert!(!sql.contains("OPTION"), "{sql}");
     }
 
     #[tokio::test]

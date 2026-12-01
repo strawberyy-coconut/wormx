@@ -109,7 +109,9 @@ impl wormx::SqlSyntax for MssqlDialect {
     }
 
     // Source suffixes and statement tails are opaque in core. SQL Server gives
-    // them `WITH (...)` and `OPTION (...)` meaning; the defaults emit nothing.
+    // them `WITH (...)` and `OPTION (...)` meaning. The suffix default is a
+    // no-op; the tail default panics, so claiming SupportsStatementTail requires
+    // providing a renderer.
     fn write_source_suffix(&self, suffix: &str, writer: &mut wormx::SqlWriter<Self>) {
         writer.push(" WITH (");
         writer.push(suffix);
@@ -135,7 +137,11 @@ impl wormx::SqlSyntax for MssqlDialect {
 ```
 
 Opaque source suffixes and statement tails are the generic escape hatches. A
-driver that understands a suffix can render it; the default ignores it.
+driver that understands a suffix can render it; the default ignores it because
+`TableSource::with_suffix` is a public, ungated plan escape hatch. A tail has no
+such neutral setter, so `write_tail` panics by default: implementing
+`SupportsStatementTail` without overriding the hook is a driver bug, not a
+silent no-op.
 
 `UpdateLimitPosition` and `write_update_limit` are the equivalent hook for
 row-limited `UPDATE`. A dialect that implements `SupportsUpdateLimit` returns
