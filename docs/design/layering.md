@@ -121,6 +121,7 @@ Current markers include:
 | `SupportsNaturalJoin` | `Join::natural` |
 | `SupportsSourceSuffix` | typed `with_source_suffix` builders |
 | `SupportsStatementTail` | typed `with_tail` builders |
+| `SupportsUpdateLimit` | `Update::limit` and driver spellings such as `TOP` |
 | `SupportsUpsert` | `Db::upsert` and `Transaction::upsert` |
 | `SupportsFullTextSearch` | driver/extension APIs for full-text search |
 | `SupportsJson` | driver/extension APIs for JSON values |
@@ -129,6 +130,10 @@ Current markers include:
 `SupportsFullTextSearch`, `SupportsJson`, and `SupportsArrays` are extension
 markers: core has no portable query API for those features, but driver crates
 can use them to expose one.
+
+`SupportsUpdateLimit` is a capability for a non-standard operation: row-limited
+`UPDATE` is not part of SQL, so the dialect supplies the spelling through
+`UpdateLimitPosition` and `SqlSyntax::write_update_limit`.
 
 ## Decisions
 

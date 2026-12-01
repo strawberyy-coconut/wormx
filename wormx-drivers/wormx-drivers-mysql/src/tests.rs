@@ -1,6 +1,6 @@
 use wormx_core::{
-    Column, ColumnDef, Expr, InsertManyPlan, InsertRenderer, SqlInsert, SqlSyntax, SqlWriter,
-    TableDef, TableSource, UpsertManyPlan, UpsertRenderer,
+    Column, ColumnDef, Expr, InsertManyPlan, InsertRenderer, SqlInsert, SqlSyntax, SqlUpdate,
+    SqlWriter, TableDef, TableSource, UpdatePlan, UpdateRenderer, UpsertManyPlan, UpsertRenderer,
 };
 
 use super::{MySqlDialect, MySqlUpsert};
@@ -116,4 +116,25 @@ fn limit_and_offset_use_mysql_order() {
     let mut out = String::new();
     MySqlDialect.write_limit_offset(false, Some(10), Some(5), &mut out);
     assert_eq!(out, " LIMIT 10 OFFSET 5");
+}
+
+#[test]
+fn renders_update_limit() {
+    let mut assignments = vec![("name", Expr::<(), MySqlDialect>::raw("?"))];
+    let mut filters = vec![Expr::<bool, MySqlDialect>::raw("1 = 1")];
+    let mut writer = SqlWriter::new(MySqlDialect);
+    SqlUpdate
+        .write(
+            UpdatePlan {
+                table: TableSource::new(&TABLE, None),
+                limit: Some(10),
+                assignments: &mut assignments,
+                filters: &mut filters,
+                returning: false,
+            },
+            &mut writer,
+        )
+        .expect("render update limit");
+    let (sql, _) = writer.finish();
+    assert_eq!(sql, "UPDATE `users` SET `name` = ? WHERE (1 = 1) LIMIT 10");
 }

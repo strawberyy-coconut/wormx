@@ -1,6 +1,8 @@
 //! SQL spelling helpers for the neutral command writer.
 
-use super::syntax::{ReturningOp, ReturningPosition, SqlDialect};
+use sqlx_core::error::Result;
+
+use super::syntax::{ReturningOp, ReturningPosition, SqlDialect, UpdateLimitPosition};
 pub use crate::plan::command::Writer;
 
 /// Compatibility alias for the old name.
@@ -56,6 +58,15 @@ impl<D: SqlDialect> Writer<D> {
 
     pub fn write_returning(&mut self) {
         D::write_returning(self);
+    }
+
+    pub fn update_limit_position(&self) -> Option<UpdateLimitPosition> {
+        self.dialect().update_limit_position()
+    }
+
+    pub fn write_update_limit(&mut self, limit: u64, position: UpdateLimitPosition) -> Result<()> {
+        let dialect = self.dialect().clone();
+        dialect.write_update_limit(limit, position, self)
     }
 
     pub fn returning_position(&self, op: ReturningOp) -> ReturningPosition {

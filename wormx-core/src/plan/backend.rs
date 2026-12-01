@@ -79,3 +79,11 @@ pub trait SupportsArrays: Dialect {}
 /// This gates [`crate::exec::db::Db::upsert`] and
 /// [`crate::exec::db::Transaction::upsert`].
 pub trait SupportsUpsert: Dialect {}
+/// Marks a dialect that supports limiting the number of rows an `UPDATE`
+/// affects.
+///
+/// This gates [`crate::plan::dml::Update::limit`] at compile time. Row-limited
+/// `UPDATE` is not part of standard SQL, so a dialect that implements this
+/// marker also chooses the spelling through its update renderer or its
+/// [`crate::sql::SqlSyntax`] hooks.
+pub trait SupportsUpdateLimit: Dialect {}

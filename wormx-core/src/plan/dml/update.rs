@@ -11,7 +11,7 @@ use sqlx_core::query_as::query_as_with;
 use sqlx_core::sql_str::{AssertSqlSafe, SqlSafeStr};
 
 use crate::exec::{Db, Transaction};
-use crate::plan::backend::{Dialect, SupportsReturning, SupportsSourceSuffix};
+use crate::plan::backend::{Dialect, SupportsReturning, SupportsSourceSuffix, SupportsUpdateLimit};
 use crate::plan::dml::Returning;
 use crate::plan::expr::{Expr, IntoExpr};
 use crate::plan::join::TableSource;
@@ -22,6 +22,7 @@ use crate::schema::Table;
 pub struct Update<D: Dialect + Clone, T: Table> {
     db: Db<D>,
     source: TableSource,
+    limit: Option<u64>,
     assignments: Vec<(&'static str, Expr<(), D>)>,
     filters: Vec<Expr<bool, D>>,
     _marker: PhantomData<fn() -> T>,
@@ -32,10 +33,24 @@ impl<D: Dialect + Clone, T: Table> Update<D, T> {
         Self {
             db,
             source: TableSource::new(T::DEF, None),
+            limit: None,
             assignments: Vec::new(),
             filters: Vec::new(),
             _marker: PhantomData,
         }
+    }
+
+    /// Limits how many rows the update may affect.
+    ///
+    /// Available only for dialects that implement [`SupportsUpdateLimit`]. The
+    /// dialect decides the spelling, for example SQL Server's
+    /// `UPDATE TOP (n) ...` or MySQL's `UPDATE ... LIMIT n`.
+    pub fn limit(mut self, limit: u64) -> Self
+    where
+        D: SupportsUpdateLimit,
+    {
+        self.limit = Some(limit);
+        self
     }
 
     /// Sets a column to a value or expression.
@@ -120,6 +135,7 @@ impl<D: Dialect + Clone, T: Table> Update<D, T> {
         D::Update::default().write(
             UpdatePlan {
                 table: self.source,
+                limit: self.limit,
                 assignments: &mut self.assignments,
                 filters: &mut self.filters,
                 returning,

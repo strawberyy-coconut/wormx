@@ -1,7 +1,8 @@
+use sqlx_core::error::Result;
 use wormx_core::{
     Dialect, ReturningOp, ReturningPosition, SqlSyntax, SqlWriter, SupportsFullJoin,
     SupportsFullTextSearch, SupportsReturning, SupportsSourceSuffix, SupportsStatementTail,
-    SupportsUpsert,
+    SupportsUpdateLimit, SupportsUpsert, UpdateLimitPosition,
 };
 
 use super::upsert::MssqlUpsert;
@@ -44,6 +45,22 @@ impl SqlSyntax for MssqlDialect {
         writer.push(" OPTION (");
         writer.push(tail);
         writer.push(")");
+    }
+
+    fn update_limit_position(&self) -> Option<UpdateLimitPosition> {
+        Some(UpdateLimitPosition::BeforeTarget)
+    }
+
+    fn write_update_limit(
+        &self,
+        limit: u64,
+        _position: UpdateLimitPosition,
+        writer: &mut SqlWriter<Self>,
+    ) -> Result<()> {
+        writer.push("TOP (");
+        writer.push(&limit.to_string());
+        writer.push(") ");
+        Ok(())
     }
 
     fn returning_position(&self, op: ReturningOp) -> ReturningPosition {
@@ -100,4 +117,5 @@ impl SupportsSourceSuffix for MssqlDialect {}
 impl SupportsStatementTail for MssqlDialect {}
 impl SupportsFullTextSearch for MssqlDialect {}
 impl SupportsReturning for MssqlDialect {}
+impl SupportsUpdateLimit for MssqlDialect {}
 impl SupportsUpsert for MssqlDialect {}

@@ -93,6 +93,8 @@ pub struct InsertManyPlan<'a, D: Dialect> {
 pub struct UpdatePlan<'a, D: Dialect> {
     /// The target table, including optional hints.
     pub table: TableSource,
+    /// The maximum number of rows to update, when the dialect supports it.
+    pub limit: Option<u64>,
     pub assignments: &'a mut [(&'static str, Expr<(), D>)],
     pub filters: &'a mut [Expr<bool, D>],
     pub returning: bool,

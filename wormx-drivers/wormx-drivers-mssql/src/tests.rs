@@ -162,6 +162,7 @@ fn renders_output_for_returning_dml() {
         .write(
             UpdatePlan {
                 table: TableSource::new(&TABLE, None),
+                limit: None,
                 assignments: &mut assignments,
                 filters: &mut filters,
                 returning: true,
@@ -191,6 +192,30 @@ fn renders_output_for_returning_dml() {
     assert_eq!(
         sql,
         "DELETE FROM [dbo].[wormx_users] OUTPUT DELETED.* WHERE (1 = 1)"
+    );
+}
+
+#[test]
+fn renders_update_top() {
+    let mut assignments = vec![("name", Expr::<(), MssqlDialect>::raw("?"))];
+    let mut filters = vec![Expr::<bool, MssqlDialect>::raw("1 = 1")];
+    let mut writer = SqlWriter::new(MssqlDialect);
+    SqlUpdate
+        .write(
+            UpdatePlan {
+                table: TableSource::new(&TABLE, None),
+                limit: Some(10),
+                assignments: &mut assignments,
+                filters: &mut filters,
+                returning: false,
+            },
+            &mut writer,
+        )
+        .expect("render update top");
+    let (sql, _args) = writer.finish();
+    assert_eq!(
+        sql,
+        "UPDATE TOP (10) [dbo].[wormx_users] SET [name] = ? WHERE (1 = 1)"
     );
 }
 
@@ -293,6 +318,7 @@ fn renders_table_hints_and_options() {
         .write(
             wormx_core::UpdatePlan {
                 table: TableSource::new(&TABLE, None).with_suffix("ROWLOCK"),
+                limit: None,
                 assignments: &mut assignments,
                 filters: &mut filters,
                 returning: false,

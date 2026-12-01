@@ -1,5 +1,7 @@
 //! SQL dialect traits and generic spelling hooks.
 
+use sqlx_core::error::{Error, Result};
+
 use super::writer::SqlWriter;
 use crate::plan::backend::Dialect;
 
@@ -27,6 +29,15 @@ pub enum ReturningPosition {
     BeforeWhere,
 }
 
+/// Where a dialect places an `UPDATE` row-limit clause.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UpdateLimitPosition {
+    /// Before the target table, as in SQL Server's `UPDATE TOP (n) ...`.
+    BeforeTarget,
+    /// After the `WHERE` clause, as in MySQL's `UPDATE ... LIMIT n`.
+    AfterWhere,
+}
+
 /// Generic SQL spelling hooks used by the built-in renderers.
 ///
 /// The neutral [`Dialect`] identifies the database and chooses renderers; this
@@ -51,6 +62,50 @@ pub trait SqlSyntax: Dialect + 'static + Sized + Send + Sync {
         }
         if let Some(offset) = offset {
             out.push_str(&format!(" OFFSET {offset}"));
+        }
+    }
+
+    /// Returns where this dialect places an `UPDATE` row-limit clause.
+    ///
+    /// The default returns `None`. A dialect that implements
+    /// [`crate::plan::backend::SupportsUpdateLimit`] must override this so the
+    /// generic update renderer can place the clause correctly.
+    fn update_limit_position(&self) -> Option<UpdateLimitPosition>
+    where
+        Self: Dialect,
+    {
+        None
+    }
+
+    /// Writes the dialect's `UPDATE` row-limit clause.
+    ///
+    /// For [`UpdateLimitPosition::BeforeTarget`], the renderer has already
+    /// written `UPDATE ` including its trailing space, so the hook supplies
+    /// the prefix text and its separator. For
+    /// [`UpdateLimitPosition::AfterWhere`], the hook supplies a leading
+    /// separator.
+    ///
+    /// The default writes a trailing `LIMIT`, which matches MySQL and SQLite.
+    /// A dialect that returns [`UpdateLimitPosition::BeforeTarget`] must
+    /// override this hook.
+    fn write_update_limit(
+        &self,
+        limit: u64,
+        position: UpdateLimitPosition,
+        writer: &mut SqlWriter<Self>,
+    ) -> Result<()>
+    where
+        Self: Dialect,
+    {
+        match position {
+            UpdateLimitPosition::AfterWhere => {
+                writer.push(" LIMIT ");
+                writer.push(&limit.to_string());
+                Ok(())
+            }
+            UpdateLimitPosition::BeforeTarget => Err(Error::InvalidArgument(
+                "this dialect does not render prefix UPDATE row limits".to_owned(),
+            )),
         }
     }
 

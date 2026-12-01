@@ -191,12 +191,13 @@ pub use wormx_core::{
     Select, SelectPlan, SelectRenderer, SqlDelete, SqlDialect, SqlInsert, SqlSelect, SqlSyntax,
     SqlUpdate, SqlUpsert, SqlWriter, StarProjection, Subquery, SupportsArrays, SupportsFullJoin,
     SupportsFullTextSearch, SupportsJson, SupportsNaturalJoin, SupportsReturning,
-    SupportsSourceSuffix, SupportsStatementTail, SupportsUpsert, SupportsUsing, Table, TableDef,
-    TableRef, TableRefError, TableSource, Textual, Transaction, Update, UpdateMany,
-    UpdateManyStart, UpdatePlan, UpdateRenderer, UpdateRow, Upsert, UpsertMany, UpsertManyPlan,
-    UpsertPlan, UpsertRenderer, Window, Writer, call, coalesce, count_star, dense_rank, rank,
-    row_number, write_ctes, write_filters, write_from_filters, write_groups_having, write_orders,
-    write_projection, write_tail, write_values_rows,
+    SupportsSourceSuffix, SupportsStatementTail, SupportsUpdateLimit, SupportsUpsert,
+    SupportsUsing, Table, TableDef, TableRef, TableRefError, TableSource, Textual, Transaction,
+    Update, UpdateLimitPosition, UpdateMany, UpdateManyStart, UpdatePlan, UpdateRenderer,
+    UpdateRow, Upsert, UpsertMany, UpsertManyPlan, UpsertPlan, UpsertRenderer, Window, Writer,
+    call, coalesce, count_star, dense_rank, rank, row_number, write_ctes, write_filters,
+    write_from_filters, write_groups_having, write_orders, write_projection, write_tail,
+    write_values_rows,
 };
 
 #[cfg(any(

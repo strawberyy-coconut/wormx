@@ -37,6 +37,7 @@ SQL Server implements:
 - `SupportsFullTextSearch`
 - `SupportsSourceSuffix` — table hints
 - `SupportsStatementTail` — `OPTION (...)`
+- `SupportsUpdateLimit` — `UPDATE TOP (n)` via `MssqlUpdateExt::top`
 
 SQL Server does not implement `SupportsUsing` or `SupportsNaturalJoin`, so joins
 must use `ON`. It does not implement `SupportsArrays` or `SupportsJson`.
@@ -83,6 +84,26 @@ db.update::<Users>()
 
 `TableHint` covers common hints; use `TableHint::Raw` for others or for a
 combined string.
+
+## Row-limited updates
+
+SQL Server places `TOP` before the target table. This crate adds
+`MssqlUpdateExt::top`, which delegates to the core capability and renders
+`UPDATE TOP (n) ...`:
+
+```rust
+use wormx::MssqlUpdateExt;
+
+db.update::<Users>()
+    .top(100)
+    .set(Users::fields().active(), false)
+    .exec()
+    .await?;
+```
+
+The core `Update::limit(n)` method is also available for `MssqlDialect` and
+renders the same SQL. `TOP` has no ordering, so which rows are updated is not
+deterministic unless the filter and data make it so.
 
 ## Compile-time introspection
 

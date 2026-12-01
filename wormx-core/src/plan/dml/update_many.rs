@@ -288,6 +288,7 @@ impl<D: Dialect + Clone, T: Table, K> UpdateMany<D, T, K> {
         D::Update::default().write(
             UpdatePlan {
                 table: self.source,
+                limit: None,
                 assignments: &mut assignments,
                 filters: &mut filters,
                 returning,

@@ -5,7 +5,7 @@ use crate::plan::query::{
     DeletePlan, DeleteRenderer, InsertManyPlan, InsertPlan, InsertRenderer, UpdatePlan,
     UpdateRenderer,
 };
-use crate::sql::{ReturningOp, ReturningPosition, SqlDialect, SqlWriter};
+use crate::sql::{ReturningOp, ReturningPosition, SqlDialect, SqlWriter, UpdateLimitPosition};
 
 use super::helpers::write_filters;
 use super::select::push_table;
@@ -151,7 +151,20 @@ impl<D: SqlDialect> UpdateRenderer<D> for SqlUpdate {
             ));
         }
 
+        let limit_position = match plan.limit {
+            Some(_) => Some(writer.update_limit_position().ok_or_else(|| {
+                Error::InvalidArgument(
+                    "UPDATE row limits require a dialect that supports them".to_owned(),
+                )
+            })?),
+            None => None,
+        };
+
         writer.write_update();
+        if let (Some(limit), Some(UpdateLimitPosition::BeforeTarget)) = (plan.limit, limit_position)
+        {
+            writer.write_update_limit(limit, UpdateLimitPosition::BeforeTarget)?;
+        }
         plan.table.render(writer);
         writer.write_set();
 
@@ -173,6 +186,10 @@ impl<D: SqlDialect> UpdateRenderer<D> for SqlUpdate {
         }
 
         write_filters(writer, plan.filters)?;
+
+        if let (Some(limit), Some(UpdateLimitPosition::AfterWhere)) = (plan.limit, limit_position) {
+            writer.write_update_limit(limit, UpdateLimitPosition::AfterWhere)?;
+        }
 
         if plan.returning && returning_position != Some(ReturningPosition::BeforeWhere) {
             writer.write_returning_clause(ReturningOp::Update);

@@ -57,8 +57,8 @@ pub use sql::{
     Dialect, Fixity, Function, FunctionArgs, Operator, OperatorExpr, ReturningOp,
     ReturningPosition, SqlDialect, SqlSyntax, SqlWriter, SupportsArrays, SupportsFullJoin,
     SupportsFullTextSearch, SupportsJson, SupportsNaturalJoin, SupportsReturning,
-    SupportsSourceSuffix, SupportsStatementTail, SupportsUpsert, SupportsUsing, Textual, Writer,
-    call,
+    SupportsSourceSuffix, SupportsStatementTail, SupportsUpdateLimit, SupportsUpsert,
+    SupportsUsing, Textual, UpdateLimitPosition, Writer, call,
 };
 
 // Backwards-compatible module paths. Prefer `schema`, `plan`, `sql`, and

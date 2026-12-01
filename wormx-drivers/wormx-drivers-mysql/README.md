@@ -34,6 +34,7 @@ MySQL implements:
 
 - `SupportsUsing`
 - `SupportsNaturalJoin`
+- `SupportsUpdateLimit` — `.limit(n)` renders `UPDATE ... LIMIT n`
 - `SupportsUpsert`
 - `SupportsFullTextSearch`
 - `SupportsJson`

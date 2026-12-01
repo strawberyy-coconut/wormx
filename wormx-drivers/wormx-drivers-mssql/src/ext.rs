@@ -106,6 +106,23 @@ impl<T: Table> MssqlTableExt for Upsert<MssqlDialect, T> {
     }
 }
 
+/// SQL Server update extensions.
+pub trait MssqlUpdateExt: Sized {
+    /// Restricts the update to at most `count` rows.
+    ///
+    /// This renders SQL Server's `UPDATE TOP (count) ...`. `TOP` without an
+    /// accompanying ordering does not define which rows are selected, so the
+    /// affected rows are not deterministic unless the filter and data make
+    /// them so.
+    fn top(self, count: u64) -> Self;
+}
+
+impl<T: Table> MssqlUpdateExt for Update<MssqlDialect, T> {
+    fn top(self, count: u64) -> Self {
+        self.limit(count)
+    }
+}
+
 /// SQL Server statement-tail builders.
 pub trait MssqlStatementExt: Sized {
     /// Sets the body of a SQL Server `OPTION (...)` clause, for example

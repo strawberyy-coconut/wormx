@@ -137,6 +137,11 @@ impl wormx::SqlSyntax for MssqlDialect {
 Opaque source suffixes and statement tails are the generic escape hatches. A
 driver that understands a suffix can render it; the default ignores it.
 
+`UpdateLimitPosition` and `write_update_limit` are the equivalent hook for
+row-limited `UPDATE`. A dialect that implements `SupportsUpdateLimit` returns
+`BeforeTarget` for SQL Server's `TOP (n)` or `AfterWhere` for a trailing
+`LIMIT n`; the default hook renders the trailing `LIMIT`.
+
 ## Extension functions and operators
 
 Application code can declare database functions without touching core:
