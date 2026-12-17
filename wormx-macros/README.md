@@ -6,7 +6,7 @@ Most users get this macro through the `wormx` facade:
 
 ```toml
 [dependencies]
-wormx = { version = "0.2", features = ["postgres"] }
+wormx = { version = "0.3", features = ["postgres"] }
 ```
 
 then:

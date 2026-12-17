@@ -43,7 +43,7 @@ top of SQLx and works with the schema you already migrated.
 
 ```toml
 [dependencies]
-wormx = { version = "0.2", features = ["postgres"] }
+wormx = { version = "0.3", features = ["postgres"] }
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres"] }
 tokio = { version = "1", features = ["full"] }
 ```

@@ -5,7 +5,7 @@ built on `sqlx-mssql-rs`.
 
 ```toml
 [dependencies]
-wormx = { version = "0.2", features = ["mssql"] }
+wormx = { version = "0.3", features = ["mssql"] }
 sqlx-mssql-rs = "0.1"
 ```
 

@@ -9,7 +9,7 @@ entry point for the bundled drivers.
 
 ```toml
 [dependencies]
-wormx-macros-core = "0.2"
+wormx-macros-core = "0.3"
 ```
 
 ## Pipeline

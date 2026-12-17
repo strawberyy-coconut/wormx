@@ -5,7 +5,7 @@ MySQL support for [`wormx`](https://crates.io/crates/wormx), built on
 
 ```toml
 [dependencies]
-wormx = { version = "0.2", features = ["mysql"] }
+wormx = { version = "0.3", features = ["mysql"] }
 ```
 
 ## Dialect

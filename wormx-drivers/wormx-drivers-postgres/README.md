@@ -5,7 +5,7 @@ PostgreSQL support for [`wormx`](https://crates.io/crates/wormx), built on
 
 ```toml
 [dependencies]
-wormx = { version = "0.2", features = ["postgres"] }
+wormx = { version = "0.3", features = ["postgres"] }
 ```
 
 ## Dialect

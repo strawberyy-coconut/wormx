@@ -17,8 +17,8 @@ name = "cargo-wormx"
 path = "src/bin/cargo-wormx.rs"
 
 [dependencies]
-wormx-core = { path = "../wormx-core", version = "0.2.1" }
-wormx-macros-core = { path = "../wormx-macros-core", version = "0.2.1" }
+wormx-core = { path = "../wormx-core", version = "0.3.0" }
+wormx-macros-core = { path = "../wormx-macros-core", version = "0.3.0" }
 
 clap = { workspace = true }
 anyhow = { workspace = true }

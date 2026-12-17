@@ -13,7 +13,7 @@ This umbrella crate re-exports them behind features:
 
 ```toml
 [dependencies]
-wormx-drivers = { version = "0.2", features = ["postgres"] }
+wormx-drivers = { version = "0.3", features = ["postgres"] }
 ```
 
 Enable `macros` on an individual driver when using `table!` introspection

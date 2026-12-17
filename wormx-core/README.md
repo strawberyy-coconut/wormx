@@ -9,7 +9,7 @@ the proc macro.
 
 ```toml
 [dependencies]
-wormx-core = "0.2"
+wormx-core = "0.3"
 ```
 
 ## What is in this crate

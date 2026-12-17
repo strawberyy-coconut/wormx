@@ -5,7 +5,7 @@ SQLite support for [`wormx`](https://crates.io/crates/wormx), built on
 
 ```toml
 [dependencies]
-wormx = { version = "0.2", features = ["sqlite"] }
+wormx = { version = "0.3", features = ["sqlite"] }
 ```
 
 ## Dialect

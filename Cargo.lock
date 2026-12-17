@@ -3320,7 +3320,7 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
 name = "wormx"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "sqlx",
  "tokio",
@@ -3331,7 +3331,7 @@ dependencies = [
 
 [[package]]
 name = "wormx-cli"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "cargo_metadata",
@@ -3344,7 +3344,7 @@ dependencies = [
 
 [[package]]
 name = "wormx-core"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "heck",
  "proc-macro2",
@@ -3356,7 +3356,7 @@ dependencies = [
 
 [[package]]
 name = "wormx-drivers"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "wormx-drivers-mssql",
  "wormx-drivers-mysql",
@@ -3366,7 +3366,7 @@ dependencies = [
 
 [[package]]
 name = "wormx-drivers-mssql"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "serde_json",
  "sqlx-core",
@@ -3378,7 +3378,7 @@ dependencies = [
 
 [[package]]
 name = "wormx-drivers-mysql"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "serde_json",
  "sqlx-core",
@@ -3390,7 +3390,7 @@ dependencies = [
 
 [[package]]
 name = "wormx-drivers-postgres"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "serde_json",
  "sqlx-core",
@@ -3402,7 +3402,7 @@ dependencies = [
 
 [[package]]
 name = "wormx-drivers-sqlite"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "serde_json",
  "sqlx-core",
@@ -3414,7 +3414,7 @@ dependencies = [
 
 [[package]]
 name = "wormx-example-mssql"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "sqlx",
  "sqlx-core",
@@ -3425,7 +3425,7 @@ dependencies = [
 
 [[package]]
 name = "wormx-example-postgres"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "postgres",
  "sqlx",
@@ -3436,7 +3436,7 @@ dependencies = [
 
 [[package]]
 name = "wormx-example-sqlite"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "rusqlite",
  "sqlx",
@@ -3447,7 +3447,7 @@ dependencies = [
 
 [[package]]
 name = "wormx-macros"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3458,7 +3458,7 @@ dependencies = [
 
 [[package]]
 name = "wormx-macros-core"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "dotenvy",
  "heck",
@@ -3476,7 +3476,7 @@ dependencies = [
 
 [[package]]
 name = "wormx-mssql-fixture"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "sqlx-core",
  "sqlx-mssql-rs",
@@ -3486,7 +3486,7 @@ dependencies = [
 
 [[package]]
 name = "wormx-postgres-fixture"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "chrono",
  "postgres",
@@ -3498,7 +3498,7 @@ dependencies = [
 
 [[package]]
 name = "wormx-sqlite-fixture"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "rusqlite",
  "serde",
