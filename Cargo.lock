@@ -2290,9 +2290,9 @@ dependencies = [
 
 [[package]]
 name = "sqlx-mssql-rs"
-version = "0.1.2"
+version = "0.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fa9001ba2605199852d8cdc29d790e996ca330ed04e7df257221fd925fbef909"
+checksum = "ab28dbd78f1edd451a91cda7880e4005d49c422145daa5dc6ff56128f5eb97c9"
 dependencies = [
  "sqlx-core",
  "sqlx-mssql-rs-core",
@@ -2301,9 +2301,9 @@ dependencies = [
 
 [[package]]
 name = "sqlx-mssql-rs-core"
-version = "0.1.2"
+version = "0.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1bfc9e04bfa030f09a2c39ba8aa9da9181dd938cd3f12cfefe9dc19fdbbba7f6"
+checksum = "4b3605b87c5b48d3fa1389d39e807b55a45f33ca1e0aeb8a2cce6e0e54960eab"
 dependencies = [
  "async-stream",
  "bigdecimal",
@@ -2325,9 +2325,9 @@ dependencies = [
 
 [[package]]
 name = "sqlx-mssql-rs-macros"
-version = "0.1.2"
+version = "0.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "abf63cc1022a8810e0e03c2e5b5155f3d71fcc8196d9b9c0a541c2e2d184d220"
+checksum = "36f31608395b1a27541961dd7822d4b134932068445198e1400436e9c5733136"
 dependencies = [
  "proc-macro2",
  "quote",
